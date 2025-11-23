@@ -2793,6 +2793,12 @@ fn multi_draw_indirect(
         return Err(RenderPassErrorInner::UnalignedIndirectBufferOffset(offset));
     }
 
+    // space for D3D12 special constants
+    let extra = if device.backend() == wgt::Backend::Dx12 {
+        3 * size_of::<u32>() as u64
+    } else {
+        0
+    };
     let stride = get_stride_of_indirect_args(family);
 
     let end_offset = offset + stride * count as u64;
@@ -2913,7 +2919,7 @@ fn multi_draw_indirect(
             if draw_data.buffer_index == current_draw_data.buffer_index {
                 debug_assert_eq!(
                     draw_data.offset,
-                    current_draw_data.offset + stride * current_draw_data.count as u64
+                    current_draw_data.offset + (stride + extra) * current_draw_data.count as u64
                 );
                 current_draw_data.count += 1;
             } else {
